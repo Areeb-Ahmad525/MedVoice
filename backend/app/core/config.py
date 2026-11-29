@@ -36,6 +36,12 @@ class Settings(BaseSettings):
 
     # Storage settings
     UPLOAD_DIR_NAME: str = "uploads"
+    
+        # Gemini settings (Module 3)
+    GEMINI_API_KEY: str = Field(default="", description="Google AI Studio API key")
+    GEMINI_MODEL: str = Field(default="gemini-3.5-flash-lite", description="Gemini model code name")
+    GEMINI_TIMEOUT_SECONDS: int = Field(default=45, description="Max seconds to wait for Gemini")
+    GEMINI_MAX_IMAGE_SIDE: int = Field(default=1600, description="Longest image side (px) sent to Gemini")
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),
