@@ -6,6 +6,7 @@ from .core.config import settings
 from .api.routes.health import router as health_router
 from .api.routes.upload import router as upload_router
 from .schemas.response import ErrorResponse
+from .api.routes.analyze import router as analyze_router
 
 app = FastAPI(
     title="MedVoice Backend API",
@@ -48,6 +49,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 # Mount API routers
 app.include_router(health_router, prefix="/api")
 app.include_router(upload_router, prefix="/api")
+app.include_router(analyze_router, prefix="/api")
 
 
 @app.get("/", tags=["Root"])
