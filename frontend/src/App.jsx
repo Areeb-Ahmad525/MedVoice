@@ -7,6 +7,7 @@ import HowItWorks from './components/HowItWorks';
 import AboutSection from './components/AboutSection';
 import Disclaimer from './components/Disclaimer';
 import Footer from './components/Footer';
+import { checkBackendHealth, uploadMedicineImage } from './services/api';
 
 export default function App() {
   const [imageFile, setImageFile] = useState(null);
@@ -15,6 +16,18 @@ export default function App() {
   const [analysisPhase, setAnalysisPhase] = useState('Packaging Detection');
   const [hasResult, setHasResult] = useState(false);
   const [language, setLanguage] = useState('en');
+  const [backendOnline, setBackendOnline] = useState(false);
+  const [backendMeta, setBackendMeta] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
+
+  // Check FastAPI backend availability on startup
+  useEffect(() => {
+    async function verifyBackend() {
+      const health = await checkBackendHealth();
+      setBackendOnline(health.online);
+    }
+    verifyBackend();
+  }, []);
 
   // Clean up object URLs to prevent memory leaks
   useEffect(() => {
@@ -26,12 +39,14 @@ export default function App() {
   }, [previewUrl]);
 
   const handleImageSelected = (file, customUrl = null) => {
-    // Revoke previous blob if any
     if (previewUrl && previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
     }
 
     setImageFile(file);
+    setUploadError(null);
+    setBackendMeta(null);
+
     if (customUrl) {
       setPreviewUrl(customUrl);
     } else {
@@ -39,7 +54,6 @@ export default function App() {
       setPreviewUrl(url);
     }
 
-    // Reset result state when a new image is uploaded
     setHasResult(false);
   };
 
@@ -51,34 +65,94 @@ export default function App() {
     setPreviewUrl(null);
     setHasResult(false);
     setIsAnalyzing(false);
+    setBackendMeta(null);
+    setUploadError(null);
   };
 
-  const handleAnalyze = () => {
+  /**
+   * Helper to convert an image URL or SVG data URI to a binary PNG Blob for Pillow inspection
+   */
+  const convertUrlToBlob = async (url) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width || 600;
+        canvas.height = img.height || 400;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Canvas conversion failed.'));
+        }, 'image/png');
+      };
+      img.onerror = () => reject(new Error('Failed to load image for conversion.'));
+      img.src = url;
+    });
+  };
+
+  const handleAnalyze = async () => {
     if (!previewUrl) return;
 
     setIsAnalyzing(true);
-    setAnalysisPhase('Validating packaging image');
+    setUploadError(null);
+    setAnalysisPhase('Validating packaging image...');
 
-    // Simulate structured frontend demonstration pipeline
-    setTimeout(() => {
-      setAnalysisPhase('Extracting text & active formula');
-    }, 600);
+    try {
+      let fileToUpload = imageFile;
 
-    setTimeout(() => {
-      setAnalysisPhase('Structuring medical summary & safety guidelines');
-    }, 1300);
-
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      setHasResult(true);
-      // Smoothly scroll to results section
-      setTimeout(() => {
-        const el = document.getElementById('results-section');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // If this is a sample SVG image, convert to PNG Blob for Pillow validation
+      if (imageFile?.isSample || !(imageFile instanceof File)) {
+        try {
+          fileToUpload = await convertUrlToBlob(previewUrl);
+        } catch (e) {
+          fileToUpload = null;
         }
-      }, 100);
-    }, 2000);
+      }
+
+      setAnalysisPhase('Sending to FastAPI backend (POST /api/upload)...');
+
+      if (fileToUpload) {
+        try {
+          const res = await uploadMedicineImage(fileToUpload, imageFile?.name || 'sample_medicine.png');
+          if (res.success && res.data) {
+            setBackendMeta(res.data);
+            setBackendOnline(true);
+            setAnalysisPhase('Pillow validation & dimensions confirmed!');
+          }
+        } catch (apiErr) {
+          if (apiErr.status) {
+            // Server returned structured validation failure (e.g. 400 or 413)
+            setUploadError(apiErr.message);
+            setIsAnalyzing(false);
+            return;
+          } else {
+            // Server is not running / network offline -> fall back to client preview
+            setBackendOnline(false);
+            setAnalysisPhase('Backend offline — using preview mode...');
+          }
+        }
+      }
+
+      // Finish progression and reveal results
+      setTimeout(() => {
+        setIsAnalyzing(false);
+        setHasResult(true);
+        setTimeout(() => {
+          const el = document.getElementById('results-section');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 100);
+      }, 700);
+
+    } catch (err) {
+      setUploadError(err.message || 'Image processing failed.');
+      setIsAnalyzing(false);
+    }
   };
 
   const scrollToUpload = () => {
@@ -130,6 +204,8 @@ export default function App() {
             isAnalyzing={isAnalyzing}
             analysisPhase={analysisPhase}
             hasResult={hasResult}
+            backendOnline={backendOnline}
+            uploadError={uploadError}
           />
 
           {/* Result Layout Preview (revealed after analyze or active) */}
@@ -138,6 +214,7 @@ export default function App() {
               <MedicineResultPreview
                 language={language}
                 onLanguageChange={setLanguage}
+                backendMeta={backendMeta}
               />
             </div>
           )}
