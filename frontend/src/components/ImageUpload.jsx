@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { UploadCloud, Image as ImageIcon, AlertTriangle, X, Check, Camera, Sparkles } from 'lucide-react';
+import { UploadCloud, Image as ImageIcon, AlertTriangle, X, Check, Camera, Sparkles, Server } from 'lucide-react';
 import ImagePreview from './ImagePreview';
 import AnalyzeButton from './AnalyzeButton';
 import { generateSampleMedicineImage } from '../data/sampleMedicines';
@@ -16,7 +16,9 @@ export default function ImageUpload({
   onAnalyze,
   isAnalyzing,
   analysisPhase,
-  hasResult
+  hasResult,
+  backendOnline = false,
+  uploadError = null
 }) {
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -96,11 +98,15 @@ export default function ImageUpload({
     const sampleFile = {
       name: 'panadol_extra_blister_sample.png',
       size: 1420500, // ~1.4 MB
-      type: 'image/png'
+      type: 'image/png',
+      isSample: true,
+      dataUrl: dataUrl
     };
 
     onImageSelected(sampleFile, dataUrl);
   };
+
+  const activeError = errorMessage || uploadError;
 
   return (
     <div id="upload-section" className="w-full max-w-3xl mx-auto">
@@ -122,22 +128,34 @@ export default function ImageUpload({
               </p>
             </div>
           </div>
-          <span className="hidden sm:inline-flex items-center text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-            Step 1 of 4
-          </span>
+
+          {/* Backend Connection Pill */}
+          <div className="flex items-center gap-2">
+            {backendOnline ? (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Backend API Online
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-1 rounded-md" title="FastAPI backend not detected at :8000. Running in standalone preview mode.">
+                <Server className="w-3 h-3 text-slate-400" />
+                Standalone Mode
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Card Body */}
         <div className="p-6 sm:p-8 space-y-6">
           
           {/* Error Alert Banner */}
-          {errorMessage && (
+          {activeError && (
             <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-start justify-between gap-3 text-rose-800 animate-fadeIn">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-rose-900">Upload Error</p>
-                  <p className="text-sm font-medium leading-relaxed">{errorMessage}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-rose-900">Upload Validation Error</p>
+                  <p className="text-sm font-medium leading-relaxed">{activeError}</p>
                 </div>
               </div>
               <button

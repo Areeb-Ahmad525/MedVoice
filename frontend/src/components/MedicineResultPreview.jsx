@@ -17,31 +17,50 @@ import { SAMPLE_MEDICINE_DATA } from '../data/sampleMedicines';
 
 export default function MedicineResultPreview({
   language = 'en',
-  onLanguageChange
+  onLanguageChange,
+  backendMeta = null
 }) {
   const isUrdu = language === 'ur';
   const data = SAMPLE_MEDICINE_DATA[language] || SAMPLE_MEDICINE_DATA.en;
 
   return (
     <div id="results-section" className="w-full max-w-4xl mx-auto space-y-4 animate-fadeIn">
-      {/* Prominent Demo Disclaimer Banner */}
-      <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-900 shadow-soft-sm flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded">
-              Example Layout — Not a Real Scan
-            </span>
-            <span className="text-xs text-amber-700 font-medium hidden sm:inline">
-              Module 1 UI Architecture Demonstration
-            </span>
+      {/* Backend Integration Validation Status Banner */}
+      {backendMeta ? (
+        <div className="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200/90 text-emerald-900 shadow-soft-sm flex items-start gap-3">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider bg-emerald-200/80 text-emerald-950 px-2 py-0.5 rounded">
+                FastAPI Backend Verified (Module 2)
+              </span>
+              <span className="text-xs text-emerald-700 font-medium">
+                Pillow Image Validation Passed
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-emerald-800 leading-relaxed">
+              <span className="font-semibold text-emerald-900">Backend Ingestion Confirmed:</span> Dimensions: <code className="bg-emerald-100/70 px-1.5 py-0.5 rounded font-mono text-xs font-bold text-emerald-950">{backendMeta.width}×{backendMeta.height}px</code> • Format: <code className="bg-emerald-100/70 px-1.5 py-0.5 rounded font-mono text-xs font-bold text-emerald-950">{backendMeta.format}</code> • Size: <code className="bg-emerald-100/70 px-1.5 py-0.5 rounded font-mono text-xs font-bold text-emerald-950">{(backendMeta.size_bytes / 1024).toFixed(1)} KB</code> • Token: <code className="bg-emerald-100/70 px-1.5 py-0.5 rounded font-mono text-xs text-emerald-900">{backendMeta.filename}</code>
+            </p>
           </div>
-          <p className="text-xs sm:text-sm text-amber-800 leading-relaxed">
-            The data shown below is a verified sample layout for design &amp; UI evaluation. 
-            Real medicine identification from your uploaded packaging will be enabled in Module 2 once the FastAPI backend and Gemini AI vision pipeline are connected.
-          </p>
         </div>
-      </div>
+      ) : (
+        <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-900 shadow-soft-sm flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded">
+                Example Layout — Standalone Demo
+              </span>
+              <span className="text-xs text-amber-700 font-medium hidden sm:inline">
+                Module 1 Demonstration Layout
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-amber-800 leading-relaxed">
+              Start the FastAPI backend with <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-xs text-amber-900">uvicorn app.main:app --reload</code> in the <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-xs text-amber-900">backend/</code> directory to enable live backend image validation.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Main Medicine Information Card */}
       <div 
