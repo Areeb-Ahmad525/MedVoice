@@ -30,23 +30,34 @@ class MedicineInfo(BaseModel):
     uses: List[str] = Field(description="What the medicine is generally used for. Maximum 3 short items.")
     dosageInstructions: str = Field(
         description=(
-            "How to take it, ONLY if printed on the packaging (for example 'Adults: 1-2 tablets "
-            "up to 3 times a day'). Empty string if the packaging does not say."
+            "How to take it. Use the packaging text if it is printed. Otherwise the usual ADULT regimen "
+            "for this medicine, starting with 'Usual adult use:'. If there is no well-established regimen "
+            "(prescription or dose-sensitive medicine, children's medicine, or any doubt), use exactly: "
+            "'Dose depends on your condition. Please consult your doctor or pharmacist before taking this medicine.'"
         )
     )
     times: List[Literal["morning", "afternoon", "night"]] = Field(
         description=(
-            "Times of day, ONLY when the packaging dosing text clearly implies them. "
+            "Times of day, from the packaging or from the usual regimen when it is a fixed daily schedule. "
             "'twice daily' -> ['morning','night']; 'three times daily' -> ['morning','afternoon','night']. "
-            "Empty list if not stated or unclear."
+            "Empty list for 'as needed', every-N-hours schedules, doctor-dependent doses, or when unsure."
         )
     )
     withFood: Literal["with_food", "empty_stomach", "either", "not_stated"] = Field(
-        description="Food instruction, ONLY if printed on the packaging. Otherwise 'not_stated'."
+        description=(
+            "Food instruction, from the packaging or from the well-established usual way of taking this "
+            "medicine. 'not_stated' when unsure."
+        )
     )
     precautions: List[str] = Field(description="Key warnings and precautions. Maximum 4 short items.")
     sideEffects: List[str] = Field(description="Common side effects. Maximum 3 short items.")
-    storage: str = Field(description="Storage instructions as printed. Empty string if not visible.")
+    storage: str = Field(
+        description=(
+            "Storage instructions as printed on the packaging. If none are printed, the standard general advice: "
+            "'Store in a cool, dry place, away from direct sunlight, below 30°C. Keep out of reach of children.' "
+            "Empty string only when readable is false."
+        )
+    )
 
 
 class MedicineAnalysis(BaseModel):
@@ -62,6 +73,14 @@ class MedicineAnalysis(BaseModel):
         description=(
             "If readable is false: one short sentence in simple English telling the user how to retake the photo. "
             "If readable is true: empty string, or a short note about anything that was hard to read."
+        )
+    )
+    dosageSource: Literal["packaging", "general", "consult_doctor"] = Field(
+        description=(
+            "Where dosageInstructions, times and withFood come from: 'packaging' = printed on the packaging; "
+            "'general' = the usual adult regimen for this medicine (NOT from the packaging); "
+            "'consult_doctor' = no standard regimen, the user is told to consult a doctor or pharmacist. "
+            "Use 'consult_doctor' when readable is false."
         )
     )
     en: MedicineInfo = Field(description="Information in simple English.")

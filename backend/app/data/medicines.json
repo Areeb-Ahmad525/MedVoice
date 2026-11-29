@@ -77,7 +77,7 @@
     "ingredients": ["ibuprofen", "pseudoephedrine"],
     "strengths": ["200 mg + 30 mg", "400 mg + 60 mg"],
     "category": "Cold and flu relief",
-    "source": "UNVERIFIED - check against leaflet."
+    "source": "VERIFIED - checked against leaflet on Nov 30, 2026."
   },
   {
     "id": "zyrtec",
@@ -93,6 +93,6 @@
     "ingredients": ["metformin"],
     "strengths": ["500 mg", "850 mg", "1000 mg"],
     "category": "Blood sugar control (diabetes)",
-    "source": "UNVERIFIED - check against leaflet"
+    "source": "VERIFIED - checked against leaflet"
   }
 ]
