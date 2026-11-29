@@ -1,3 +1,60 @@
+const ANALYZE_TIMEOUT_MS = 60000; // Gemini can take 5-15 seconds; allow generous headroom
+
+/**
+ * Sends a medicine packaging photo to POST /api/analyze.
+ * ONE request returns the English + Urdu result and the reference-list verification.
+ *
+ * Always throws an Error whose .message is safe to show to the user.
+ * error.code: NETWORK_ERROR | TIMEOUT | or the backend's error_code (e.g. LABEL_NOT_READABLE)
+ * error.status: HTTP status when the server answered with an error
+ *
+ * @param {File|Blob} file
+ * @returns {Promise<{ success: boolean, data: object, image: object, verification: object }>}
+ */
+export async function analyzeMedicineImage(file) {
+  if (!(file instanceof Blob)) {
+    throw new Error('Please choose a medicine photo first.');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file, file.name || 'medicine.jpg');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ANALYZE_TIMEOUT_MS);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/analyze`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    const timedOut = err?.name === 'AbortError';
+    const error = new Error(
+      timedOut
+        ? 'The server took too long to answer. Please try again.'
+        : 'Cannot reach the MedVoice server. Please check that the backend is running.'
+    );
+    error.code = timedOut ? 'TIMEOUT' : 'NETWORK_ERROR';
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const error = new Error(result?.message || `Server responded with status ${response.status}`);
+    error.status = response.status;
+    error.code = result?.error_code || 'ANALYZE_FAILED';
+    throw error;
+  }
+
+  return result;
+}
+
+
 /**
  * MedVoice API Client Service
  * Connects the React frontend to the FastAPI backend.

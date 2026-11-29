@@ -21,9 +21,7 @@ export default function Footer({ onScanClick, onHowItWorksClick, onAboutClick })
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
               An AI-powered medicine packaging information and accessibility assistant. Translating complex packaging labels into understandable English and Urdu with audio voice narration.
             </p>
-            <div className="pt-1 text-[11px] text-slate-500">
-              Module 1: Frontend UI &amp; Image Upload • Ready for FastAPI &amp; Gemini AI
-            </div>
+            
           </div>
 
           {/* Quick Navigation Links */}

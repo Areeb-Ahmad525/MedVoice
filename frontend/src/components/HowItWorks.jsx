@@ -8,15 +8,13 @@ export default function HowItWorks() {
       title: 'Upload Medicine Packaging',
       description: 'Snap or upload a clear photo of the medicine box, strip, or bottle label. Supports JPG, JPEG, and PNG formats.',
       icon: UploadCloud,
-      status: 'Available in Module 1',
       statusColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     },
     {
       step: '02',
       title: 'AI Packaging Recognition',
-      description: 'Gemini AI Vision analyzes the package, extracts dosage details, and verifies the formulation against medical references.',
+      description: 'AI Vision analyzes the package, extracts dosage details, and verifies the formulation against medical references.',
       icon: Cpu,
-      status: 'Coming in Module 2',
       statusColor: 'bg-sky-50 text-sky-700 border-sky-200',
     },
     {
@@ -24,7 +22,6 @@ export default function HowItWorks() {
       title: 'Review Structured Information',
       description: 'Read active ingredients, intended uses, critical precautions, and potential side effects presented in clear, plain language.',
       icon: FileText,
-      status: 'Preview Layout Ready',
       statusColor: 'bg-teal-50 text-teal-700 border-teal-200',
     },
     {
@@ -32,7 +29,6 @@ export default function HowItWorks() {
       title: 'Listen or Read in English or Urdu',
       description: 'Toggle instantly between simplified English and native Urdu, or press Listen for clear audio narration for accessible care.',
       icon: Headphones,
-      status: 'Module 3 Audio Engine',
       statusColor: 'bg-purple-50 text-purple-700 border-purple-200',
     },
   ];
@@ -84,15 +80,7 @@ export default function HowItWorks() {
                   </p>
                 </div>
 
-                {/* Status Badge */}
-                <div className="pt-5 mt-4 border-t border-slate-100 flex items-center justify-between">
-                  <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${item.statusColor}`}>
-                    {item.status}
-                  </span>
-                  {idx < steps.length - 1 && (
-                    <ArrowRight className="hidden lg:block w-4 h-4 text-slate-300" />
-                  )}
-                </div>
+               
               </div>
             );
           })}

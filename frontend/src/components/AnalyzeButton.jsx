@@ -1,5 +1,5 @@
-import React from 'react';
-import { Sparkles, Loader2, ArrowRight, Server, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Sparkles, Loader2, ArrowRight, Lightbulb } from 'lucide-react';
 
 export default function AnalyzeButton({
   disabled,
@@ -8,6 +8,19 @@ export default function AnalyzeButton({
   onClick,
   hasResult
 }) {
+  // Real elapsed time while the AI works (a scan can take 5-15 seconds)
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!isAnalyzing) {
+      setElapsed(0);
+      return undefined;
+    }
+    const startedAt = Date.now();
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 500);
+    return () => clearInterval(timer);
+  }, [isAnalyzing]);
+
   return (
     <div className="w-full space-y-3">
       {/* Primary Action Button */}
@@ -28,22 +41,22 @@ export default function AnalyzeButton({
         {isAnalyzing ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin text-teal-300" />
-            <span>Processing Demonstration ({analysisPhase})...</span>
+            <span>{analysisPhase || 'Analyzing...'} {elapsed}s</span>
           </>
         ) : (
           <>
             <Sparkles className="w-5 h-5 text-teal-300" />
-            <span>{hasResult ? 'Re-Analyze Packaging (Demo)' : 'Analyze Medicine'}</span>
+            <span>{hasResult ? 'Analyze Again' : 'Analyze Medicine'}</span>
             <ArrowRight className="w-4 h-4 ml-1 opacity-80" />
           </>
         )}
       </button>
 
-      {/* Integration Notice / Architecture Helper */}
+      {/* Scan tips */}
       <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-sky-50/70 border border-sky-100 text-xs text-slate-600">
-        <Server className="w-4 h-4 text-sky-600 flex-shrink-0 mt-0.5" />
+        <Lightbulb className="w-4 h-4 text-sky-600 flex-shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="text-slate-700">Module 1 Architecture Ready:</strong> Clicking above initiates a frontend demonstration pipeline. In Module 2, this button will dispatch a multi-part form request to our <code className="bg-sky-100 text-brand-900 px-1 py-0.5 rounded font-mono text-[11px]">POST /api/analyze-packaging</code> FastAPI endpoint powered by Gemini AI.
+          <strong className="text-slate-700">Tips for a good scan:</strong> use bright light, hold the phone steady, and fill the frame with the box or strip. Show the side that has the medicine name and strength.
         </p>
       </div>
     </div>
