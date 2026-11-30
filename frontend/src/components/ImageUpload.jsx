@@ -94,16 +94,29 @@ export default function ImageUpload({
     setErrorMessage(null);
     const dataUrl = generateSampleMedicineImage(sampleType);
     
-    // Create simulated file representation
-    const sampleFile = {
-      name: 'panadol_extra_blister_sample.png',
-      size: 1420500, // ~1.4 MB
-      type: 'image/png',
-      isSample: true,
-      dataUrl: dataUrl
-    };
-
-    onImageSelected(sampleFile, dataUrl);
+    // Create a real File instance from dataUrl for compatibility with live backend upload
+    try {
+      const arr = dataUrl.split(',');
+      const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/png';
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      const filename = sampleType === 'syrup' ? 'amoxil_syrup_sample.png' : 'panadol_extra_blister_sample.png';
+      const file = new File([u8arr], filename, { type: mime });
+      onImageSelected(file);
+    } catch (_) {
+      const sampleFile = {
+        name: 'panadol_extra_blister_sample.png',
+        size: 1420500,
+        type: 'image/png',
+        isSample: true,
+        dataUrl: dataUrl
+      };
+      onImageSelected(sampleFile, dataUrl);
+    }
   };
 
   const activeError = errorMessage || uploadError;
@@ -134,7 +147,7 @@ export default function ImageUpload({
             {backendOnline ? (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Backend API Online
+                Live Scanning
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-1 rounded-md" title="FastAPI backend not detected at :8000. Running in standalone preview mode.">
@@ -231,7 +244,7 @@ export default function ImageUpload({
           )}
 
           {/* Quick Sample Trigger (Great for demo & evaluation) */}
-          {!previewUrl && (
+          {/* {!previewUrl && (
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 gap-2.5">
               <span className="flex items-center gap-1.5 font-medium text-slate-700">
                 <Sparkles className="w-4 h-4 text-tealMed-600" />
@@ -245,7 +258,7 @@ export default function ImageUpload({
                 <span>Load Sample: Panadol Extra</span>
               </button>
             </div>
-          )}
+          )} */}
 
           {/* Analyze Medicine Button */}
           <div className="pt-2">
