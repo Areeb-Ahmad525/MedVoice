@@ -23,6 +23,8 @@ import {
   FOOD_LABELS,
   CONFIDENCE_LABELS,
   VERIFICATION_STYLES,
+  DOSAGE_SOURCE,
+  FOOD_CONSULT,
   DISCLAIMER,
 } from '../utils/resultView';
 
@@ -55,6 +57,9 @@ export default function MedicineResultPreview({
   const sideEffects = cleanList(data.sideEffects);
   const activeTimes = Array.isArray(data.times) ? data.times : [];
   const foodLabel = FOOD_LABELS[data.withFood] || null;
+  const sourceNote = DOSAGE_SOURCE[analysis.dosageSource] || null;
+  // No food advice known -> tell the user to ask (unless the whole section already says "consult a doctor")
+  const askAboutFood = !foodLabel && analysis.dosageSource !== 'consult_doctor';
   const hasDosage = hasText(data.dosageInstructions) || activeTimes.length > 0 || foodLabel;
   const showStorageCard = hasText(data.storage) || hasText(data.manufacturer);
 
@@ -190,64 +195,7 @@ export default function MedicineResultPreview({
 
         {/* Detailed Sections */}
         <div className="p-6 sm:p-8 space-y-6">
-          {/* How to take it: only what is printed on the packaging */}
-          <div className="p-5 rounded-2xl bg-indigo-50/40 border border-indigo-100/80 space-y-4" data-testid="dosage-section">
-            <div className="flex items-center gap-2.5 text-indigo-900 font-bold text-base">
-              <div className="w-8 h-8 rounded-lg bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700">
-                <ClipboardList className="w-4 h-4" />
-              </div>
-              <h4 className={urdu}>
-                {isUrdu ? 'دوا کیسے لیں (ڈبے پر لکھی ہدایات)' : 'How to take it (from the packaging)'}
-              </h4>
-            </div>
-
-            {hasDosage ? (
-              <div className="space-y-4">
-                {hasText(data.dosageInstructions) && (
-                  <p className={`text-base text-slate-800 leading-relaxed font-medium ${urdu}`}>
-                    {data.dosageInstructions}
-                  </p>
-                )}
-
-                {activeTimes.length > 0 && (
-                  <div className="grid grid-cols-3 gap-3 max-w-md" data-testid="time-slots">
-                    {TIME_SLOTS.map((slot) => {
-                      const Icon = TIME_ICONS[slot.icon];
-                      const on = activeTimes.includes(slot.key);
-                      return (
-                        <div
-                          key={slot.key}
-                          data-slot={slot.key}
-                          data-active={on ? 'true' : 'false'}
-                          className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border text-center ${
-                            on
-                              ? 'bg-amber-100 border-amber-300 text-amber-900'
-                              : 'bg-white border-slate-200 text-slate-300'
-                          }`}
-                        >
-                          <Icon className="w-7 h-7" />
-                          <span className={`text-xs font-bold ${urdu}`}>{isUrdu ? slot.ur : slot.en}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {foodLabel && (
-                  <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-sm font-semibold text-indigo-900 ${urdu}`}>
-                    <Utensils className="w-4 h-4" />
-                    {isUrdu ? foodLabel.ur : foodLabel.en}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <p className={`text-sm text-slate-600 leading-relaxed ${urdu}`}>
-                {isUrdu
-                  ? 'اس تصویر میں دوا لینے کا طریقہ نظر نہیں آیا۔ براہ کرم ڈاکٹر یا فارماسسٹ سے پوچھیں۔'
-                  : 'The photo does not show how to take this medicine. Please ask your doctor or pharmacist.'}
-              </p>
-            )}
-          </div>
+          
 
           {(uses.length > 0 || precautions.length > 0 || sideEffects.length > 0 || showStorageCard) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -336,7 +284,78 @@ export default function MedicineResultPreview({
                 </div>
               )}
             </div>
+            
           )}
+          {/* How to take it: only what is printed on the packaging */}
+          <div className="p-5 rounded-2xl bg-indigo-50/40 border border-indigo-100/80 space-y-4" data-testid="dosage-section">
+            <div className="flex items-center gap-2.5 text-indigo-900 font-bold text-base">
+              <div className="w-8 h-8 rounded-lg bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700">
+                <ClipboardList className="w-4 h-4" />
+              </div>
+              <h4 className={urdu}>
+                {isUrdu ? 'دوا کیسے لیں' : 'How to take it'}
+              </h4>
+            </div>
+
+            {hasDosage ? (
+              <div className="space-y-4">
+                {hasText(data.dosageInstructions) && (
+                  <p className={`text-base text-slate-800 leading-relaxed font-medium ${urdu}`}>
+                    {data.dosageInstructions}
+                  </p>
+                )}
+
+                {sourceNote && (
+                  <p data-testid="dosage-source" className={`text-xs leading-relaxed font-semibold ${sourceNote.tone} ${urdu}`}>
+                    {isUrdu ? sourceNote.ur : sourceNote.en}
+                  </p>
+                )}
+
+                {activeTimes.length > 0 && (
+                  <div className="grid grid-cols-3 gap-3 max-w-md" data-testid="time-slots">
+                    {TIME_SLOTS.map((slot) => {
+                      const Icon = TIME_ICONS[slot.icon];
+                      const on = activeTimes.includes(slot.key);
+                      return (
+                        <div
+                          key={slot.key}
+                          data-slot={slot.key}
+                          data-active={on ? 'true' : 'false'}
+                          className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border text-center ${
+                            on
+                              ? 'bg-amber-100 border-amber-300 text-amber-900'
+                              : 'bg-white border-slate-200 text-slate-300'
+                          }`}
+                        >
+                          <Icon className="w-7 h-7" />
+                          <span className={`text-xs font-bold ${urdu}`}>{isUrdu ? slot.ur : slot.en}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {foodLabel && (
+                  <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-sm font-semibold text-indigo-900 ${urdu}`}>
+                    <Utensils className="w-4 h-4" />
+                    {isUrdu ? foodLabel.ur : foodLabel.en}
+                  </span>
+                )}
+
+                {askAboutFood && (
+                  <p data-testid="food-consult" className={`text-sm text-slate-600 leading-relaxed ${urdu}`}>
+                    {isUrdu ? FOOD_CONSULT.ur : FOOD_CONSULT.en}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className={`text-sm text-slate-600 leading-relaxed ${urdu}`}>
+                {isUrdu
+                  ? 'براہ کرم ڈاکٹر یا فارماسسٹ سے پوچھیں کہ یہ دوا کیسے لینی ہے۔'
+                  : 'Please ask your doctor or pharmacist how to take this medicine.'}
+              </p>
+            )}
+          </div>
 
           {/* Disclaimer */}
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-500">
