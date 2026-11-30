@@ -75,6 +75,11 @@ export default function VoiceButton({
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current.src = '';
+      if (typeof audioRef.current.load === 'function') {
+        try {
+          audioRef.current.load();
+        } catch (_) {}
+      }
       audioRef.current = null;
     }
 
@@ -174,14 +179,12 @@ export default function VoiceButton({
         };
 
         audio.onerror = () => {
-          setIsPlaying(false);
-          setIsLoading(false);
-          setVoiceNotice('اردو آڈیو چلانے میں خرابی پیش آگئی۔');
-          if (audioUrlRef.current) {
-            URL.revokeObjectURL(audioUrlRef.current);
-            audioUrlRef.current = null;
-          }
-          audioRef.current = null;
+          stopAllAudio();
+          setVoiceNotice(
+            isUrdu
+              ? 'اردو آڈیو چلانے میں خرابی پیش آگئی۔ دوبارہ کوشش کرنے کے لیے کلک کریں۔'
+              : 'Failed to play audio stream. Click to retry.'
+          );
         };
 
         await audio.play();
@@ -189,11 +192,23 @@ export default function VoiceButton({
         if (err?.code === 'ABORTED') {
           return;
         }
-        setIsLoading(false);
-        setIsPlaying(false);
-        setVoiceNotice(
-          'اردو آواز سرور سے حاصل نہیں ہو سکی۔ براہ کرم بیک اینڈ سروس چیک کریں۔'
-        );
+        stopAllAudio();
+
+        let friendlyMessage;
+        if (err?.code === 'NETWORK_ERROR') {
+          friendlyMessage = isUrdu
+            ? 'سرور سے رابطہ نہیں ہو سکا۔ براہ کرم بیک اینڈ سروس چیک کریں۔'
+            : 'Cannot reach the MedVoice server. Please ensure the backend is running.';
+        } else if (err?.status === 502 || err?.code === 'TTS_FAILED') {
+          friendlyMessage = isUrdu
+            ? 'اردو آڈیو سروس عارضی طور پر جواب نہیں دے رہی۔ دوبارہ کوشش کرنے کے لیے کلک کریں۔'
+            : 'Urdu speech service is temporarily unavailable. Click to retry.';
+        } else {
+          friendlyMessage = isUrdu
+            ? 'اردو آواز تیار کرنے میں خرابی پیش آگئی۔ دوبارہ کوشش کرنے کے لیے کلک کریں۔'
+            : 'Could not generate speech audio. Click to retry.';
+        }
+        setVoiceNotice(friendlyMessage);
       }
     } else {
       // ENGLISH VOICE: Use browser SpeechSynthesis
@@ -257,6 +272,8 @@ export default function VoiceButton({
             ? (isUrdu ? 'آڈیو روکیں' : 'Stop listening')
             : isLoading
             ? (isUrdu ? 'آواز تیار ہو رہی ہے (روکنے کے لیے کلک کریں)' : 'Generating audio (Click to cancel)')
+            : voiceNotice
+            ? (isUrdu ? 'دوبارہ کوشش کریں (آڈیو سنیں)' : 'Retry listening')
             : (isUrdu ? 'دوا کی معلومات سنیں' : 'Listen to medicine details')
         }
         aria-label={
@@ -264,6 +281,8 @@ export default function VoiceButton({
             ? (isUrdu ? 'آڈیو روکیں' : 'Stop listening')
             : isLoading
             ? (isUrdu ? 'آواز تیار ہو رہی ہے' : 'Generating audio')
+            : voiceNotice
+            ? (isUrdu ? 'دوبارہ کوشش کریں' : 'Retry listening')
             : (isUrdu ? 'دوا کی معلومات سنیں' : 'Listen to medicine details')
         }
       >
@@ -291,7 +310,7 @@ export default function VoiceButton({
           <>
             <Volume2 className="w-4 h-4 text-tealMed-600 flex-shrink-0" />
             <span className={isUrdu ? 'font-urdu' : ''}>
-              {isUrdu ? 'آڈیو سنیں' : 'Listen'}
+              {voiceNotice ? (isUrdu ? 'دوبارہ سنیں' : 'Retry') : (isUrdu ? 'آڈیو سنیں' : 'Listen')}
             </span>
           </>
         )}
