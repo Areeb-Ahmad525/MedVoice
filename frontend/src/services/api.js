@@ -115,3 +115,50 @@ export async function uploadMedicineImage(file, fileName = 'medicine.jpg') {
 
   return result;
 }
+
+/**
+ * Synthesizes Urdu medicine information into MP3 audio via the FastAPI Edge TTS endpoint.
+ *
+ * @param {string} text - Urdu text to synthesize
+ * @param {string} [voice='ur-PK-UzmaNeural'] - Edge TTS voice name
+ * @param {AbortSignal} [signal] - Optional abort signal for cancellation
+ * @returns {Promise<Blob>} Audio blob with type 'audio/mpeg'
+ */
+export async function fetchUrduTTS(text, voice = 'ur-PK-UzmaNeural', signal = null) {
+  if (!text || typeof text !== 'string' || !text.trim()) {
+    throw new Error('No text provided for speech synthesis.');
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/tts/urdu`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg',
+      },
+      body: JSON.stringify({ text: text.trim(), voice }),
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const abortErr = new Error('Audio generation was canceled.');
+      abortErr.code = 'ABORTED';
+      throw abortErr;
+    }
+    const netErr = new Error('Cannot reach the MedVoice speech service. Please ensure the backend is running.');
+    netErr.code = 'NETWORK_ERROR';
+    throw netErr;
+  }
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    const msg = errorData?.detail || `Speech service returned status ${response.status}`;
+    const error = new Error(msg);
+    error.status = response.status;
+    error.code = 'TTS_FAILED';
+    throw error;
+  }
+
+  return await response.blob();
+}

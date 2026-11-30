@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Volume2, Square, AlertCircle } from 'lucide-react';
+import { Volume2, Square, AlertCircle, Loader2 } from 'lucide-react';
 import { buildSpeechText, findBestVoice, isSpeechSynthesisSupported } from '../utils/speech';
+import { fetchUrduTTS } from '../services/api';
 
 /**
  * Module 7: Voice / Audio Accessibility Component
  *
- * Provides real-time text-to-speech for displayed medicine information using
- * the browser's native Web Speech API.
+ * Provides real-time text-to-speech for displayed medicine information.
+ * - English: Uses the browser's native Web Speech API (SpeechSynthesis).
+ * - Urdu: Uses the FastAPI Edge TTS endpoint (ur-PK-UzmaNeural) with HTML5 Audio playback.
  *
  * Props:
  *  - language: 'en' | 'ur' (current display language)
@@ -19,13 +21,18 @@ export default function VoiceButton({
   verification = null,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState(null);
   const [voices, setVoices] = useState([]);
+
   const utteranceRef = useRef(null);
+  const audioRef = useRef(null);
+  const audioUrlRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
   const isUrdu = language === 'ur';
 
-  // 1. Populate browser voices when available (handling async onvoiceschanged in Chromium)
+  // 1. Populate browser voices for English SpeechSynthesis
   useEffect(() => {
     if (!isSpeechSynthesisSupported()) return;
 
@@ -55,56 +62,66 @@ export default function VoiceButton({
     };
   }, []);
 
-  // 2. Language switching: immediately stop current speech, reset state, and clear errors
-  useEffect(() => {
+  // 2. Complete audio cleanup handler
+  const stopAllAudio = useCallback(() => {
+    // Abort pending fetch
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+
+    // Stop and release HTML5 Audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current.src = '';
+      audioRef.current = null;
+    }
+
+    // Revoke object URL
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+
+    // Cancel Web SpeechSynthesis
     if (isSpeechSynthesisSupported()) {
       window.speechSynthesis.cancel();
     }
-    setIsPlaying(false);
-    setVoiceNotice(null);
-  }, [language]);
 
-  // 3. Navigation / Component unmount: cancel speech and prevent memory leaks
+    setIsPlaying(false);
+    setIsLoading(false);
+  }, []);
+
+  // 3. Language switching: immediately stop current speech, reset state, and clear errors
+  useEffect(() => {
+    stopAllAudio();
+    setVoiceNotice(null);
+  }, [language, stopAllAudio]);
+
+  // 4. Medicine result change: immediately stop current speech
+  useEffect(() => {
+    stopAllAudio();
+  }, [data, stopAllAudio]);
+
+  // 5. Component unmount: cleanup audio and revoke object URLs
   useEffect(() => {
     return () => {
-      if (isSpeechSynthesisSupported()) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllAudio();
     };
-  }, []);
+  }, [stopAllAudio]);
 
-  // 4. Stop speech handler
-  const stopSpeech = useCallback(() => {
-    if (isSpeechSynthesisSupported()) {
-      window.speechSynthesis.cancel();
-    }
-    setIsPlaying(false);
-  }, []);
-
-  // 5. Start or Stop speech toggle
-  const handleToggleSpeech = () => {
+  // 6. Start or Stop speech toggle
+  const handleToggleSpeech = async () => {
     setVoiceNotice(null);
 
-    // If already speaking, stop immediately
-    if (isPlaying) {
-      stopSpeech();
+    // If currently playing or generating audio, stop immediately
+    if (isPlaying || isLoading) {
+      stopAllAudio();
       return;
     }
 
-    // Check browser support
-    if (!isSpeechSynthesisSupported()) {
-      setVoiceNotice(
-        isUrdu
-          ? 'آپ کا براؤزر ٹیکسٹ ٹو اسپیچ کو سپورٹ نہیں کرتا۔'
-          : 'Text-to-speech is not supported on this browser.'
-      );
-      return;
-    }
-
-    // Cancel any queued speech before starting a new utterance
-    window.speechSynthesis.cancel();
-
-    // Prepare text to speak
+    // Prepare text to speak from already-processed medicine data
     const textToSpeak = buildSpeechText(data, verification, language);
     if (!textToSpeak) {
       setVoiceNotice(
@@ -115,59 +132,111 @@ export default function VoiceButton({
       return;
     }
 
-    // Query voices
-    const currentVoices = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
-    const selectedVoice = findBestVoice(currentVoices, language);
+    // Stop any dangling audio instances before starting
+    stopAllAudio();
 
-    // Strict Urdu check: If Urdu is selected but no Urdu voice is installed, do NOT speak English
-    if (isUrdu && !selectedVoice) {
-      setVoiceNotice('آپ کے براؤزر یا ڈیوائس میں اردو آواز دستیاب نہیں ہے۔');
-      return;
-    }
+    if (isUrdu) {
+      // URDU VOICE: Use Edge TTS API endpoint
+      setIsLoading(true);
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-    try {
-      const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = isUrdu ? 'ur-PK' : (selectedVoice?.lang || 'en-US');
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
+      try {
+        const audioBlob = await fetchUrduTTS(
+          textToSpeak,
+          'ur-PK-UzmaNeural',
+          controller.signal
+        );
+
+        // If request was aborted while downloading, exit cleanly
+        if (controller.signal.aborted) return;
+
+        const audioUrl = URL.createObjectURL(audioBlob);
+        audioUrlRef.current = audioUrl;
+
+        const audio = new Audio(audioUrl);
+        audioRef.current = audio;
+
+        audio.onplay = () => {
+          setIsPlaying(true);
+          setIsLoading(false);
+          setVoiceNotice(null);
+        };
+
+        audio.onended = () => {
+          setIsPlaying(false);
+          setIsLoading(false);
+          if (audioUrlRef.current) {
+            URL.revokeObjectURL(audioUrlRef.current);
+            audioUrlRef.current = null;
+          }
+          audioRef.current = null;
+        };
+
+        audio.onerror = () => {
+          setIsPlaying(false);
+          setIsLoading(false);
+          setVoiceNotice('اردو آڈیو چلانے میں خرابی پیش آگئی۔');
+          if (audioUrlRef.current) {
+            URL.revokeObjectURL(audioUrlRef.current);
+            audioUrlRef.current = null;
+          }
+          audioRef.current = null;
+        };
+
+        await audio.play();
+      } catch (err) {
+        if (err?.code === 'ABORTED') {
+          return;
+        }
+        setIsLoading(false);
+        setIsPlaying(false);
+        setVoiceNotice(
+          'اردو آواز سرور سے حاصل نہیں ہو سکی۔ براہ کرم بیک اینڈ سروس چیک کریں۔'
+        );
+      }
+    } else {
+      // ENGLISH VOICE: Use browser SpeechSynthesis
+      if (!isSpeechSynthesisSupported()) {
+        setVoiceNotice('Text-to-speech is not supported on this browser.');
+        return;
       }
 
-      // Slightly relaxed rate for clear medical comprehension
-      utterance.rate = 0.95;
-      utterance.pitch = 1.0;
+      const currentVoices = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
+      const selectedVoice = findBestVoice(currentVoices, 'en');
 
-      utterance.onstart = () => {
-        setIsPlaying(true);
-        setVoiceNotice(null);
-      };
-
-      utterance.onend = () => {
-        setIsPlaying(false);
-      };
-
-      utterance.onerror = (event) => {
-        // Canceled or interrupted events are normal when stopping or switching languages
-        if (event.error !== 'canceled' && event.error !== 'interrupted') {
-          setVoiceNotice(
-            isUrdu
-              ? 'آڈیو پلے بیک میں خرابی پیش آگئی۔'
-              : 'An error occurred during audio playback.'
-          );
+      try {
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = selectedVoice?.lang || 'en-US';
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
         }
+
+        utterance.rate = 0.95;
+        utterance.pitch = 1.0;
+
+        utterance.onstart = () => {
+          setIsPlaying(true);
+          setVoiceNotice(null);
+        };
+
+        utterance.onend = () => {
+          setIsPlaying(false);
+        };
+
+        utterance.onerror = (event) => {
+          if (event.error !== 'canceled' && event.error !== 'interrupted') {
+            setVoiceNotice('An error occurred during audio playback.');
+          }
+          setIsPlaying(false);
+        };
+
+        utteranceRef.current = utterance;
+        window.speechSynthesis.speak(utterance);
+      } catch (_) {
         setIsPlaying(false);
-      };
-
-      // Keep reference to prevent garbage collection in Chrome
-      utteranceRef.current = utterance;
-
-      window.speechSynthesis.speak(utterance);
-    } catch (_) {
-      setIsPlaying(false);
-      setVoiceNotice(
-        isUrdu
-          ? 'آڈیو شروع نہیں ہو سکی۔'
-          : 'Could not start audio playback.'
-      );
+        setVoiceNotice('Could not start audio playback.');
+      }
     }
   };
 
@@ -179,16 +248,22 @@ export default function VoiceButton({
         className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 border shadow-soft-sm focus:outline-none focus:ring-2 ${
           isPlaying
             ? 'bg-rose-50 border-rose-300 text-rose-800 ring-rose-200 hover:bg-rose-100'
+            : isLoading
+            ? 'bg-amber-50 border-amber-300 text-amber-800 ring-amber-200 hover:bg-amber-100'
             : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700 hover:text-slate-900 focus:ring-teal-200'
         }`}
         title={
           isPlaying
             ? (isUrdu ? 'آڈیو روکیں' : 'Stop listening')
+            : isLoading
+            ? (isUrdu ? 'آواز تیار ہو رہی ہے (روکنے کے لیے کلک کریں)' : 'Generating audio (Click to cancel)')
             : (isUrdu ? 'دوا کی معلومات سنیں' : 'Listen to medicine details')
         }
         aria-label={
           isPlaying
             ? (isUrdu ? 'آڈیو روکیں' : 'Stop listening')
+            : isLoading
+            ? (isUrdu ? 'آواز تیار ہو رہی ہے' : 'Generating audio')
             : (isUrdu ? 'دوا کی معلومات سنیں' : 'Listen to medicine details')
         }
       >
@@ -203,6 +278,13 @@ export default function VoiceButton({
             </div>
             <span className={isUrdu ? 'font-urdu' : ''}>
               {isUrdu ? 'آڈیو روکیں' : 'Stop Listening'}
+            </span>
+          </>
+        ) : isLoading ? (
+          <>
+            <Loader2 className="w-3.5 h-3.5 text-amber-600 animate-spin flex-shrink-0" />
+            <span className={isUrdu ? 'font-urdu' : ''}>
+              {isUrdu ? 'آواز تیار ہو رہی ہے...' : 'Generating...'}
             </span>
           </>
         ) : (
