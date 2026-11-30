@@ -1,98 +1,191 @@
 [
   {
     "id": "panadol",
-    "brands": ["Panadol"],
-    "ingredients": ["paracetamol"],
-    "strengths": ["500 mg"],
+    "brands": [
+      "Panadol"
+    ],
+    "ingredients": [
+      "paracetamol"
+    ],
+    "strengths": [
+      "500 mg"
+    ],
     "category": "Pain and fever relief",
     "source": "VERIFIED - checked against leaflet and physician advise"
   },
   {
     "id": "panadol-extra",
-    "brands": ["Panadol Extra"],
-    "ingredients": ["paracetamol", "caffeine"],
-    "strengths": ["500 mg + 65 mg"],
+    "brands": [
+      "Panadol Extra"
+    ],
+    "ingredients": [
+      "paracetamol",
+      "caffeine"
+    ],
+    "strengths": [
+      "500 mg + 65 mg"
+    ],
     "category": "Pain and fever relief",
     "source": "VERIFIED - checked against leaflet and official manufacturer checks"
   },
   {
     "id": "calpol",
-    "brands": ["Calpol"],
-    "ingredients": ["paracetamol"],
-    "strengths": ["120 mg/5 ml", "250 mg/5 ml", "500 mg"],
+    "brands": [
+      "Calpol"
+    ],
+    "ingredients": [
+      "paracetamol"
+    ],
+    "strengths": [
+      "120 mg/5 ml",
+      "250 mg/5 ml",
+      "500 mg"
+    ],
     "category": "Pain and fever relief",
     "source": "VERIFIED - checked against leaflet and official website on Nov 28, 2026"
   },
   {
     "id": "brufen",
-    "brands": ["Brufen"],
-    "ingredients": ["ibuprofen"],
-    "strengths": ["200 mg", "400 mg", "600 mg", "100 mg/5 ml"],
+    "brands": [
+      "Brufen"
+    ],
+    "ingredients": [
+      "ibuprofen"
+    ],
+    "strengths": [
+      "200 mg",
+      "400 mg",
+      "600 mg",
+      "100 mg/5 ml"
+    ],
     "category": "Pain, fever and inflammation relief",
     "source": "VERIFIED - checked against leaflet"
   },
   {
     "id": "augmentin",
-    "brands": ["Augmentin"],
-    "ingredients": ["amoxicillin", "clavulanic acid"],
-    "strengths": ["250 mg + 125 mg", "500 mg + 125 mg", "875 mg + 125 mg", "375 mg", "625 mg", "1 g"],
+    "brands": [
+      "Augmentin"
+    ],
+    "ingredients": [
+      "amoxicillin",
+      "clavulanic acid"
+    ],
+    "strengths": [
+      "250 mg + 125 mg",
+      "500 mg + 125 mg",
+      "875 mg + 125 mg",
+      "375 mg",
+      "625 mg",
+      "1 g"
+    ],
     "category": "Antibiotic",
     "source": "VERIFIED - checked against official regulatory checks(Mehfooz Dawa)"
   },
   {
     "id": "risek",
-    "brands": ["Risek"],
-    "ingredients": ["omeprazole"],
-    "strengths": ["20 mg", "40 mg"],
+    "brands": [
+      "Risek"
+    ],
+    "ingredients": [
+      "omeprazole"
+    ],
+    "strengths": [
+      "20 mg",
+      "40 mg"
+    ],
     "category": "Stomach acid reducer",
     "source": "VERIFIED - checked against leaflet and physician advise"
   },
   {
     "id": "flagyl",
-    "brands": ["Flagyl"],
-    "ingredients": ["metronidazole"],
-    "strengths": ["200 mg", "400 mg", "500 mg"],
+    "brands": [
+      "Flagyl"
+    ],
+    "ingredients": [
+      "metronidazole"
+    ],
+    "strengths": [
+      "200 mg",
+      "400 mg",
+      "500 mg"
+    ],
     "category": "Antibiotic / antiparasitic",
     "source": "VERIFIED - checked against leaflet on April 20, 2026."
   },
   {
     "id": "ponstan",
-    "brands": ["Ponstan"],
-    "ingredients": ["mefenamic acid"],
-    "strengths": ["250 mg", "500 mg"],
+    "brands": [
+      "Ponstan"
+    ],
+    "ingredients": [
+      "mefenamic acid"
+    ],
+    "strengths": [
+      "250 mg",
+      "500 mg"
+    ],
     "category": "Pain relief",
     "source": "VERIFIED - checked against leaflet on Nov 29, 2026."
   },
   {
     "id": "disprin",
-    "brands": ["Disprin"],
-    "ingredients": ["aspirin"],
-    "strengths": ["300 mg"],
+    "brands": [
+      "Disprin"
+    ],
+    "ingredients": [
+      "aspirin"
+    ],
+    "strengths": [
+      "300 mg"
+    ],
     "category": "Pain and fever relief",
     "source": "VERIFIED - checked against offical manufacturer"
   },
   {
     "id": "arinac",
-    "brands": ["Arinac"],
-    "ingredients": ["ibuprofen", "pseudoephedrine"],
-    "strengths": ["200 mg + 30 mg", "400 mg + 60 mg"],
+    "brands": [
+      "Arinac"
+    ],
+    "ingredients": [
+      "ibuprofen",
+      "pseudoephedrine"
+    ],
+    "strengths": [
+      "200 mg + 30 mg",
+      "400 mg + 60 mg"
+    ],
     "category": "Cold and flu relief",
-    "source": "VERIFIED - checked against leaflet on Nov 30, 2026."
+    "source": "UNVERIFIED - check against leaflet."
   },
   {
     "id": "zyrtec",
-    "brands": ["Zyrtec"],
-    "ingredients": ["cetirizine"],
-    "strengths": ["10 mg", "5 mg/5 ml"],
+    "brands": [
+      "Zyrtec"
+    ],
+    "ingredients": [
+      "cetirizine"
+    ],
+    "strengths": [
+      "10 mg",
+      "5 mg/5 ml"
+    ],
     "category": "Allergy relief",
     "source": "VERIFIED - checked against leaflet 0n May 09, 2026."
   },
   {
     "id": "glucophage",
-    "brands": ["Glucophage"],
-    "ingredients": ["metformin"],
-    "strengths": ["500 mg", "850 mg", "1000 mg"],
+    "brands": [
+      "Glucophage"
+    ],
+    "ingredients": [
+      "metformin"
+    ],
+    "strengths": [
+      "500 mg",
+      "850 mg",
+      "1000 mg"
+    ],
     "category": "Blood sugar control (diabetes)",
-    "source": "VERIFIED - checked against leaflet"
+    "source": "UNVERIFIED - check against leaflet"
   }
 ]

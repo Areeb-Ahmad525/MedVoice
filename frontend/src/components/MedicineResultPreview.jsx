@@ -15,6 +15,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import LanguageSelector from './LanguageSelector';
+import VoiceButton from './VoiceButton';
 import {
   hasText,
   cleanList,
@@ -25,6 +26,7 @@ import {
   VERIFICATION_STYLES,
   DISCLAIMER,
 } from '../utils/resultView';
+import { SAMPLE_MEDICINE_DATA } from '../data/sampleMedicines';
 
 const TIME_ICONS = { sunrise: Sunrise, sun: Sun, moon: Moon };
 const VERIFICATION_ICONS = { check: CheckCircle2, alert: AlertCircle, x: XCircle, info: Info };
@@ -35,18 +37,20 @@ const VERIFICATION_ICONS = { check: CheckCircle2, alert: AlertCircle, x: XCircle
  * Props:
  *  - analysis:     response.data         { readable, confidence, notes, en: {...}, ur: {...} }
  *  - verification: response.verification { status, message_en, message_ur, ... }
- *
- * Both languages arrive in the same response, so switching language is instant and
- * needs no new request.
+ *  - language:     'en' | 'ur'
+ *  - onLanguageChange: callback
  */
 export default function MedicineResultPreview({
   language = 'en',
   onLanguageChange,
-  analysis,
-  verification,
+  analysis = null,
+  verification = null,
 }) {
   const isUrdu = language === 'ur';
-  const data = getLanguageView(analysis, language);
+  const data = analysis
+    ? getLanguageView(analysis, language)
+    : (SAMPLE_MEDICINE_DATA[language] || SAMPLE_MEDICINE_DATA.en);
+
   if (!data) return null;
 
   const urdu = isUrdu ? 'font-urdu' : '';
@@ -58,9 +62,9 @@ export default function MedicineResultPreview({
   const hasDosage = hasText(data.dosageInstructions) || activeTimes.length > 0 || foodLabel;
   const showStorageCard = hasText(data.storage) || hasText(data.manufacturer);
 
-  const confidence = CONFIDENCE_LABELS[analysis.confidence] || null;
-  const lowConfidence = analysis.confidence === 'low';
-  const aiNote = hasText(analysis.notes) ? analysis.notes : null; // English note from the AI
+  const confidence = analysis ? (CONFIDENCE_LABELS[analysis.confidence] || null) : null;
+  const lowConfidence = analysis?.confidence === 'low';
+  const aiNote = hasText(analysis?.notes) ? analysis.notes : null;
 
   const vStyle = verification ? VERIFICATION_STYLES[verification.status] : null;
   const VIcon = vStyle ? VERIFICATION_ICONS[vStyle.icon] : null;
@@ -95,20 +99,27 @@ export default function MedicineResultPreview({
         className="bg-white rounded-3xl border border-slate-200/90 shadow-soft-xl overflow-hidden transition-all duration-300"
         dir={isUrdu ? 'rtl' : 'ltr'}
       >
-        {/* Top Control Bar: Language */}
+        {/* Top Control Bar: Language & Audio Accessibility */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
-              {isUrdu ? 'زبان:' : 'Display Mode:'}
+              {isUrdu ? 'دستیاب زبانیں:' : 'Display Mode:'}
             </span>
             <LanguageSelector currentLanguage={language} onLanguageChange={onLanguageChange} />
           </div>
 
-          {confidence && (
-            <span className={`text-xs font-semibold text-slate-500 ${urdu}`}>
-              {isUrdu ? confidence.ur : confidence.en}
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {confidence && (
+              <span className={`text-xs font-semibold text-slate-500 ${urdu}`}>
+                {isUrdu ? confidence.ur : confidence.en}
+              </span>
+            )}
+            <VoiceButton
+              language={language}
+              data={data}
+              verification={verification}
+            />
+          </div>
         </div>
 
         {/* Medicine Header Section */}
@@ -116,7 +127,7 @@ export default function MedicineResultPreview({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                {vStyle && (
+                {vStyle ? (
                   <span
                     data-testid="verification-badge"
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${vStyle.badge} ${urdu}`}
@@ -124,7 +135,12 @@ export default function MedicineResultPreview({
                     {VIcon && <VIcon className={`w-3.5 h-3.5 ${vStyle.iconColor}`} />}
                     {isUrdu ? vStyle.ur : vStyle.en}
                   </span>
-                )}
+                ) : data.verifiedStatus ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 border border-teal-200 text-teal-800">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
+                    {data.verifiedStatus}
+                  </span>
+                ) : null}
                 {hasText(data.category) && (
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200/60 ${urdu}`}>
                     {data.category}
@@ -219,11 +235,10 @@ export default function MedicineResultPreview({
                           key={slot.key}
                           data-slot={slot.key}
                           data-active={on ? 'true' : 'false'}
-                          className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border text-center ${
-                            on
-                              ? 'bg-amber-100 border-amber-300 text-amber-900'
-                              : 'bg-white border-slate-200 text-slate-300'
-                          }`}
+                          className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border text-center ${on
+                            ? 'bg-amber-100 border-amber-300 text-amber-900'
+                            : 'bg-white border-slate-200 text-slate-300'
+                            }`}
                         >
                           <Icon className="w-7 h-7" />
                           <span className={`text-xs font-bold ${urdu}`}>{isUrdu ? slot.ur : slot.en}</span>

@@ -94,16 +94,29 @@ export default function ImageUpload({
     setErrorMessage(null);
     const dataUrl = generateSampleMedicineImage(sampleType);
     
-    // Create simulated file representation
-    const sampleFile = {
-      name: 'panadol_extra_blister_sample.png',
-      size: 1420500, // ~1.4 MB
-      type: 'image/png',
-      isSample: true,
-      dataUrl: dataUrl
-    };
-
-    onImageSelected(sampleFile, dataUrl);
+    // Create a real File instance from dataUrl for compatibility with live backend upload
+    try {
+      const arr = dataUrl.split(',');
+      const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/png';
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      const filename = sampleType === 'syrup' ? 'amoxil_syrup_sample.png' : 'panadol_extra_blister_sample.png';
+      const file = new File([u8arr], filename, { type: mime });
+      onImageSelected(file);
+    } catch (_) {
+      const sampleFile = {
+        name: 'panadol_extra_blister_sample.png',
+        size: 1420500,
+        type: 'image/png',
+        isSample: true,
+        dataUrl: dataUrl
+      };
+      onImageSelected(sampleFile, dataUrl);
+    }
   };
 
   const activeError = errorMessage || uploadError;

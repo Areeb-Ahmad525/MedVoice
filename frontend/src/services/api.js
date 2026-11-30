@@ -1,3 +1,9 @@
+/**
+ * MedVoice API Client Service
+ * Connects the React frontend to the FastAPI backend.
+ */
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 const ANALYZE_TIMEOUT_MS = 60000; // Gemini can take 5-15 seconds; allow generous headroom
 
 /**
@@ -53,14 +59,6 @@ export async function analyzeMedicineImage(file) {
 
   return result;
 }
-
-
-/**
- * MedVoice API Client Service
- * Connects the React frontend to the FastAPI backend.
- */
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 /**
  * Checks if the FastAPI backend service is reachable.

@@ -44,7 +44,7 @@ export default function App() {
     };
   }, [previewUrl]);
 
-  const handleImageSelected = (file) => {
+  const handleImageSelected = (file, customPreviewUrl = null) => {
     requestIdRef.current += 1; // invalidate any analysis still in flight
 
     if (previewUrl && previewUrl.startsWith('blob:')) {
@@ -52,7 +52,13 @@ export default function App() {
     }
 
     setImageFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    if (customPreviewUrl) {
+      setPreviewUrl(customPreviewUrl);
+    } else if (file instanceof Blob) {
+      setPreviewUrl(URL.createObjectURL(file));
+    } else if (file?.dataUrl) {
+      setPreviewUrl(file.dataUrl);
+    }
     setUploadError(null);
     setResult(null);
     setIsAnalyzing(false);
