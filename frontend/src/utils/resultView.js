@@ -31,6 +31,28 @@ export const FOOD_LABELS = {
   either: { en: 'With or without food', ur: 'کھانے کے ساتھ یا بغیر کھانے کے' },
 };
 
+// Where the "How to take it" information came from (analysis.dosageSource).
+// consult_doctor needs no caption: the instruction text itself says to consult a doctor.
+export const DOSAGE_SOURCE = {
+  packaging: {
+    en: 'Read from the packaging.',
+    ur: 'ڈبے پر لکھی ہدایات سے لیا گیا۔',
+    tone: 'text-emerald-700',
+  },
+  general: {
+    en: 'Usual use for this medicine (general information, not printed on your box). If your doctor or the box says something different, follow that.',
+    ur: 'اس دوا کا عام استعمال (عمومی معلومات، آپ کے ڈبے پر لکھی ہوئی نہیں)۔ اگر ڈاکٹر یا ڈبے پر کچھ اور لکھا ہو تو اسی پر عمل کریں۔',
+    tone: 'text-amber-700',
+  },
+  consult_doctor: null,
+};
+
+// Shown when no food advice is known (withFood is "not_stated")
+export const FOOD_CONSULT = {
+  en: 'Ask your doctor or pharmacist whether to take it with or without food.',
+  ur: 'کھانے کے ساتھ لیں یا بغیر کھانے کے، یہ اپنے ڈاکٹر یا فارماسسٹ سے پوچھ لیں۔',
+};
+
 export const CONFIDENCE_LABELS = {
   high: { en: 'Reading confidence: High', ur: 'پڑھنے کی درستگی: زیادہ' },
   medium: { en: 'Reading confidence: Medium', ur: 'پڑھنے کی درستگی: درمیانی' },
@@ -82,6 +104,6 @@ export const VERIFICATION_STYLES = {
 };
 
 export const DISCLAIMER = {
-  en: 'This information was read from the packaging by AI and may contain mistakes. Always confirm with a doctor or pharmacist before using any medicine.',
+  en: 'This information was read from the medicine leaflet by AI and may contain mistakes. Always confirm with a doctor or pharmacist before using any medicine.',
   ur: 'یہ معلومات مصنوعی ذہانت نے ڈبے کی تحریر سے پڑھی ہیں اور ان میں غلطی ہو سکتی ہے۔ دوا استعمال کرنے سے پہلے ہمیشہ ڈاکٹر یا فارماسسٹ سے تصدیق کریں۔',
 };
